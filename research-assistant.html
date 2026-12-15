@@ -33,8 +33,26 @@ button {
   border: none;
   border-radius: 8px;
   cursor: pointer;
+  margin: 4px;
 }
+button:disabled { opacity: 0.5; }
 a { color: #91a5ff; }
+#chatMessages {
+  background: #101522;
+  padding: 15px;
+  border-radius: 8px;
+  min-height: 100px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+.message {
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 8px;
+  white-space: pre-wrap;
+}
+.user { background: #293c65; }
+.ai { background: #263b32; }
 </style>
 </head>
 <body>
@@ -54,6 +72,19 @@ a { color: #91a5ff; }
 </div>
 
 <div class="card">
+<h2>🤖 Talk to Your Research Assistant</h2>
+<div id="chatMessages">
+<div class="message ai">Hello! I'm your Research Assistant. What would you like to investigate?</div>
+</div>
+
+<form id="chatForm">
+<textarea id="chatInput" rows="3" placeholder="Ask me anything..." required></textarea>
+<button id="sendButton" type="submit">Send Message</button>
+</form>
+<p id="chatStatus">AI connection: Ready to connect</p>
+</div>
+
+<div class="card">
 <h2>🔎 Research Task Center</h2>
 <p>Enter a topic you want your Research Assistant to investigate.</p>
 
@@ -68,14 +99,74 @@ a { color: #91a5ff; }
 </div>
 
 <div class="card">
-<h2>Research Workspace</h2>
-<p>Your research projects will be organized here.</p>
-<p><strong>AI connection:</strong> Not connected yet.</p>
+<h2>📝 Research Notes</h2>
+<p>Save useful findings, links, and ideas.</p>
+<textarea id="noteInput" rows="4" placeholder="Write your research notes here..."></textarea>
+<button id="saveNoteButton">Save Note</button>
+<ul id="notesList"></ul>
 </div>
 
 <p><a href="ai-employees.html">← Back to AI Employees</a></p>
 
 <script>
+// GROQ BACKEND CONNECTION
+const API_URL = "https://ai-headquarters-54ig.onrender.com";
+
+const chatForm = document.getElementById("chatForm");
+const chatInput = document.getElementById("chatInput");
+const chatMessages = document.getElementById("chatMessages");
+const sendButton = document.getElementById("sendButton");
+const chatStatus = document.getElementById("chatStatus");
+
+function addMessage(text, sender) {
+  const message = document.createElement("div");
+  message.className = "message " + sender;
+  message.textContent = text;
+  chatMessages.appendChild(message);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+chatForm.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const message = chatInput.value.trim();
+  if (!message) return;
+
+  addMessage(message, "user");
+  chatInput.value = "";
+  sendButton.disabled = true;
+  chatStatus.textContent = "Research Assistant is thinking...";
+
+  try {
+    const response = await fetch(
+      API_URL + "/api/agents/research/chat",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message: message })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "The AI request failed.");
+    }
+
+    addMessage(data.reply, "ai");
+    chatStatus.textContent = "AI connection: Connected";
+
+  } catch (error) {
+    addMessage("Sorry, I couldn't connect. " + error.message, "ai");
+    chatStatus.textContent = "AI connection: Error";
+  }
+
+  sendButton.disabled = false;
+});
+
+// RESEARCH TASKS
 const form = document.getElementById("researchForm");
 const taskList = document.getElementById("taskList");
 
@@ -86,9 +177,9 @@ function displayTasks() {
 
   savedTasks.forEach(function(task, index) {
     const item = document.createElement("li");
-
     const taskText = document.createElement("span");
-    taskText.textContent = task.topic + (task.details ? " — " + task.details : " ");
+
+    taskText.textContent = task.topic + (task.details ? " — " + task.details : "");
 
     if (task.completed) {
       taskText.style.textDecoration = "line-through";
@@ -96,7 +187,6 @@ function displayTasks() {
 
     const completeButton = document.createElement("button");
     completeButton.textContent = task.completed ? "Undo" : "Complete";
-    completeButton.style.marginLeft = "10px";
 
     completeButton.addEventListener("click", function() {
       task.completed = !task.completed;
@@ -106,7 +196,6 @@ function displayTasks() {
 
     const deleteButton = document.createElement("button");
     deleteButton.textContent = "Delete";
-    deleteButton.style.marginLeft = "10px";
 
     deleteButton.addEventListener("click", function() {
       savedTasks.splice(index, 1);
@@ -131,70 +220,53 @@ form.addEventListener("submit", function(event) {
 
   if (!topic) return;
 
-  savedTasks.push({ topic: topic, details: details });
-
+  savedTasks.push({ topic, details, completed: false });
   localStorage.setItem("researchTasks", JSON.stringify(savedTasks));
 
   displayTasks();
   form.reset();
 });
 
-window.addEventListener("DOMContentLoaded", function() {
-  const noteInput = document.getElementById("noteInput");
+// RESEARCH NOTES
+let savedNotes = JSON.parse(localStorage.getItem("researchNotes") || "[]");
+
+function displayNotes() {
   const notesList = document.getElementById("notesList");
+  notesList.innerHTML = "";
 
-  let savedNotes = JSON.parse(localStorage.getItem("researchNotes") || "[]");
+  savedNotes.forEach(function(note, index) {
+    const item = document.createElement("li");
+    item.textContent = note + " ";
 
-  function displayNotes() {
-    notesList.innerHTML = "";
+    const deleteButton = document.createElement("button");
+    deleteButton.textContent = "Delete";
 
-    savedNotes.forEach(function(note, index) {
-      const item = document.createElement("li");
-      item.textContent = note;
-
-      const deleteButton = document.createElement("button");
-      deleteButton.textContent = "Delete";
-      deleteButton.style.marginLeft = "10px";
-
-      deleteButton.addEventListener("click", function() {
-        savedNotes.splice(index, 1);
-        localStorage.setItem("researchNotes", JSON.stringify(savedNotes));
-        displayNotes();
-      });
-
-      item.appendChild(deleteButton);
-      notesList.appendChild(item);
+    deleteButton.addEventListener("click", function() {
+      savedNotes.splice(index, 1);
+      localStorage.setItem("researchNotes", JSON.stringify(savedNotes));
+      displayNotes();
     });
-  }
 
-  window.saveNote = function() {
-    const note = noteInput.value.trim();
-    if (!note) return;
+    item.appendChild(deleteButton);
+    notesList.appendChild(item);
+  });
+}
 
-    savedNotes.push(note);
-    localStorage.setItem("researchNotes", JSON.stringify(savedNotes));
-    noteInput.value = "";
-    displayNotes();
-  };
+document.getElementById("saveNoteButton").addEventListener("click", function() {
+  const noteInput = document.getElementById("noteInput");
+  const note = noteInput.value.trim();
 
+  if (!note) return;
+
+  savedNotes.push(note);
+  localStorage.setItem("researchNotes", JSON.stringify(savedNotes));
+
+  noteInput.value = "";
   displayNotes();
 });
 
-  
+displayNotes();
 </script>
 
-<div class="card">
-  <h2>📝 Research Notes</h2>
-  <p>Save useful findings, links, and ideas.</p>
-  <textarea id="noteInput" rows="4" placeholder="Write your research notes here..."></textarea>
-  <button onclick="saveNote()">Save Note</button>
-  <ul id="notesList"></ul>
-</div>
-
 </body>
-
- 
-  
 </html>
-
-
