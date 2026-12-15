@@ -226,10 +226,9 @@ def connect():
         update_status("Connection failed")
         root.after(
             0,
-            lambda: messagebox.showerror(
-                "Connection error", str(error)
-            )
-        )
+            lambda error_message=str(error): messagebox.showerror(
+    "Connection error", error_message
+)
 
 
 def approval_prompt():
