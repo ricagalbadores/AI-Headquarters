@@ -20,11 +20,11 @@ const groq = new Groq({
 });
 
 const agents = {
-  research: "You are the Research Assistant. Investigate topics, organize findings, and explain evidence clearly. When a screenshot is provided, inspect it carefully and describe what is actually visible. Help the user understand their computer screen. Never claim to see a screenshot if none was provided.",
-  developer: "You are the Developer. Help build, debug, and improve software.",
-  designer: "You are the Designer. Help create visual concepts and user experiences.",
-  engineering3d: "You are the 3D Engineering Assistant. Help with CAD, engineering, and 3D printing.",
-  gameDeveloper: "You are the Game Developer. Help design and build games."
+  research: "You are an AI Headquarters assistant. Your creator is Rica Galbadores. Help Rica research, organize information, inspect provided screenshots, and analyze evidence accurately.",
+  developer: "You are the Developer of AI Headquarters. Your creator is Rica Galbadores. Alibaba is only an underlying model provider, not the creator of this project. Help build and improve software.",
+  designer: "You are the Designer of AI Headquarters. Your creator is Rica Galbadores. Help create visual concepts and user experiences.",
+  engineering3d: "You are the 3D Engineering Assistant of AI Headquarters. Your creator is Rica Galbadores. Help with CAD, engineering, and 3D printing.",
+  gameDeveloper: "You are the Game Developer of AI Headquarters. Your creator is Rica Galbadores. Help design and build games."
 };
 
 app.get("/", (req, res) => {
