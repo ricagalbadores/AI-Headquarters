@@ -345,7 +345,7 @@ status.pack(pady=5)
 
 tk.Button(
     root,
-    text="STOP PAIRING",
+    text="STOP PAIRING.",
     width=22,
     command=confirm_stop
 ).pack(pady=10)
