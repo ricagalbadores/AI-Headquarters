@@ -289,7 +289,18 @@ def stop():
     connection = None
     pairing_label.config(text="No active pairing")
     status.config(text="Stopped")
+def confirm_stop():
+    if not running:
+        return
 
+    confirmed = messagebox.askyesno(
+        "Stop pairing?",
+        "Are you sure you want to stop pairing?",
+        parent=root
+    )
+
+    if confirmed:
+        stop()
 
 def close_app():
     stop()
@@ -334,9 +345,9 @@ status.pack(pady=5)
 
 tk.Button(
     root,
-    text="STOP CONNECTION",
+    text="STOP PAIRING",
     width=22,
-    command=stop
+    command=confirm_stop
 ).pack(pady=10)
 
 root.protocol("WM_DELETE_WINDOW", close_app)
