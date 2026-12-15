@@ -24,7 +24,7 @@ jobs:
 
       - name: Build Mac app
         run: |
-          pyinstaller --windowed --name "AI Headquarters" backend/computer-bridge/companion/companion.py
+          pyinstaller --windowed --name "AI Headquarters" --collect-data certifi backend/computer-bridge/companion/companion.py
           cd dist
           zip -r AIHQ-Mac.zip "AI Headquarters.app"
 
