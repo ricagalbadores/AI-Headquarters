@@ -155,6 +155,47 @@ function addProject() {
 }
 
 displayProjects();
+
+  let developmentNotes = JSON.parse(localStorage.getItem("developmentNotes") || "[]");
+
+function displayDevelopmentNotes() {
+  const list = document.getElementById("noteList");
+  list.innerHTML = "";
+
+  developmentNotes.forEach(function(note, index) {
+    const item = document.createElement("li");
+    item.textContent = note;
+
+    const deleteButton = document.createElement("button");
+    deleteButton.textContent = "Delete";
+    deleteButton.style.marginLeft = "10px";
+
+    deleteButton.addEventListener("click", function() {
+      developmentNotes.splice(index, 1);
+      localStorage.setItem("developmentNotes", JSON.stringify(developmentNotes));
+      displayDevelopmentNotes();
+    });
+
+    item.appendChild(deleteButton);
+    list.appendChild(item);
+  });
+}
+
+function saveDevelopmentNote() {
+  const input = document.getElementById("noteInput");
+  const note = input.value.trim();
+
+  if (!note) return;
+
+  developmentNotes.push(note);
+  localStorage.setItem("developmentNotes", JSON.stringify(developmentNotes));
+
+  input.value = "";
+  displayDevelopmentNotes();
+}
+
+displayDevelopmentNotes();
+  
 </script>
 
 <div class="card">
