@@ -79,6 +79,20 @@ a { color: #91a5ff; }
 const form = document.getElementById("researchForm");
 const taskList = document.getElementById("taskList");
 
+let savedTasks = JSON.parse(localStorage.getItem("researchTasks") || "[]");
+
+function displayTasks() {
+  taskList.innerHTML = "";
+
+  savedTasks.forEach(function(task) {
+    const item = document.createElement("li");
+    item.textContent = task.topic + (task.details ? " — " + task.details : "");
+    taskList.appendChild(item);
+  });
+}
+
+displayTasks();
+
 form.addEventListener("submit", function(event) {
   event.preventDefault();
 
@@ -87,10 +101,11 @@ form.addEventListener("submit", function(event) {
 
   if (!topic) return;
 
-  const item = document.createElement("li");
-  item.textContent = topic + (details ? " — " + details : "");
-  taskList.appendChild(item);
+  savedTasks.push({ topic: topic, details: details });
 
+  localStorage.setItem("researchTasks", JSON.stringify(savedTasks));
+
+  displayTasks();
   form.reset();
 });
 </script>
