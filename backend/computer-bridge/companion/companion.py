@@ -320,7 +320,7 @@ tk.Label(
 
 tk.Label(
     root,
-    text="Connect your computer to your AI workspace."
+    text="Activate your AI Employees."
 ).pack(pady=4)
 
 tk.Button(
