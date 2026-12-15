@@ -1,10 +1,11 @@
-
 import os
 import time
 import json
 import base64
 import threading
 import io
+import ssl
+import certifi
 import urllib.request
 import urllib.error
 import tkinter as tk
@@ -14,6 +15,10 @@ import mss
 from PIL import Image
 import websocket
 import pyautogui
+
+# Secure certificate verification
+CA_BUNDLE = certifi.where()
+SSL_CONTEXT = ssl.create_default_context(cafile=CA_BUNDLE)
 
 # Bridge address. Override with AIHQ_BRIDGE if needed.
 BRIDGE_URL = os.environ.get(
@@ -66,7 +71,9 @@ def request_pairing():
         method="POST"
     )
 
-    with urllib.request.urlopen(request, timeout=30) as response:
+    with urllib.request.urlopen(
+        request, timeout=30, context=SSL_CONTEXT
+    ) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
@@ -174,7 +181,11 @@ def connect():
 
         connection = websocket.create_connection(
             WS_URL,
-            timeout=30
+            timeout=30,
+            sslopt={
+                "ca_certs": CA_BUNDLE,
+                "cert_reqs": ssl.CERT_REQUIRED
+            }
         )
 
         connection.send(json.dumps({
