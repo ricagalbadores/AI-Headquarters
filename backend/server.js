@@ -1,4 +1,3 @@
-
 import express from "express";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
@@ -31,6 +30,45 @@ app.get("/", (req, res) => {
   res.send("AI Headquarters backend is running.");
 });
 
+// Verify a Supabase user's access token
+app.get("/api/auth/me", async (req, res) => {
+  try {
+    const token = req.headers.authorization?.replace(/^Bearer\s+/i, "");
+
+    if (!token) {
+      return res.status(401).json({ error: "Sign in required." });
+    }
+
+    const response = await fetch(
+      `${process.env.SUPABASE_URL}/auth/v1/user`,
+      {
+        headers: {
+          apikey: process.env.SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    if (!response.ok) {
+      return res.status(401).json({ error: "Invalid or expired session." });
+    }
+
+    const user = await response.json();
+
+    res.json({
+      authenticated: true,
+      user: {
+        id: user.id,
+        email: user.email
+      }
+    });
+  } catch (error) {
+    console.error("Auth error:", error.message);
+    res.status(500).json({ error: "Authentication check failed." });
+  }
+});
+
+// AI assistant chat
 app.post("/api/agents/:agentId/chat", async (req, res) => {
   try {
     const agent = agents[req.params.agentId];
@@ -45,8 +83,8 @@ app.post("/api/agents/:agentId/chat", async (req, res) => {
     }
 
     const response = await groq.chat.completions.create({
-  model: "qwen/qwen3.8-27b",
-  max_tokens: 700,
+      model: "qwen/qwen3.8-27b",
+      max_tokens: 700,
       messages: [
         { role: "system", content: agent },
         { role: "user", content: message.trim() }
