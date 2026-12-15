@@ -1,7 +1,8 @@
+
 import express from "express";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
-import OpenAI from "openai";
+import Groq from "groq-sdk";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -14,8 +15,8 @@ app.use("/api", rateLimit({
   limit: 20
 }));
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY
+const groq = new Groq({
+  apiKey: process.env.GROQ_API_KEY
 });
 
 const agents = {
@@ -43,16 +44,23 @@ app.post("/api/agents/:agentId/chat", async (req, res) => {
       return res.status(400).json({ error: "Enter a message under 4000 characters." });
     }
 
-    const response = await openai.responses.create({
-      model: "gpt-4.1-mini",
-      instructions: agent,
-      input: message.trim()
+    const response = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        { role: "system", content: agent },
+        { role: "user", content: message.trim() }
+      ]
     });
 
-    res.json({ reply: response.output_text });
+    res.json({
+      reply: response.choices[0].message.content
+    });
+
   } catch (error) {
     console.error("Agent error:", error.message);
-    res.status(500).json({ error: "The AI could not respond. Check the server configuration." });
+    res.status(500).json({
+      error: "The AI could not respond. Check the server configuration."
+    });
   }
 });
 
