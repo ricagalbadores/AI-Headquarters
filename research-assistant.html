@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,6 +17,22 @@ body {
   padding: 20px;
   margin: 15px 0;
   border-radius: 12px;
+}
+input, textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 8px;
+  border: none;
+}
+button {
+  background: #657cff;
+  color: white;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
 }
 a { color: #91a5ff; }
 </style>
@@ -39,12 +54,46 @@ a { color: #91a5ff; }
 </div>
 
 <div class="card">
+<h2>🔎 Research Task Center</h2>
+<p>Enter a topic you want your Research Assistant to investigate.</p>
+
+<form id="researchForm">
+<input id="topic" type="text" placeholder="Research topic..." required>
+<textarea id="details" rows="4" placeholder="What do you want to find out?"></textarea>
+<button type="submit">Add Research Task</button>
+</form>
+
+<h3>My Research Tasks</h3>
+<ul id="taskList"></ul>
+</div>
+
+<div class="card">
 <h2>Research Workspace</h2>
-<p>This is where research projects will be organized.</p>
-<p>AI connection: Not connected yet.</p>
+<p>Your research projects will be organized here.</p>
+<p><strong>AI connection:</strong> Not connected yet.</p>
 </div>
 
 <p><a href="ai-employees.html">← Back to AI Employees</a></p>
+
+<script>
+const form = document.getElementById("researchForm");
+const taskList = document.getElementById("taskList");
+
+form.addEventListener("submit", function(event) {
+  event.preventDefault();
+
+  const topic = document.getElementById("topic").value.trim();
+  const details = document.getElementById("details").value.trim();
+
+  if (!topic) return;
+
+  const item = document.createElement("li");
+  item.textContent = topic + (details ? " — " + details : "");
+  taskList.appendChild(item);
+
+  form.reset();
+});
+</script>
 
 </body>
 </html>
