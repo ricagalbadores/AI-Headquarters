@@ -87,7 +87,22 @@ function displayTasks() {
   savedTasks.forEach(function(task, index) {
     const item = document.createElement("li");
 
-    item.textContent = task.topic + (task.details ? " — " + task.details : " ");
+    const taskText = document.createElement("span");
+    taskText.textContent = task.topic + (task.details ? " — " + task.details : " ");
+
+    if (task.completed) {
+      taskText.style.textDecoration = "line-through";
+    }
+
+    const completeButton = document.createElement("button");
+    completeButton.textContent = task.completed ? "Undo" : "Complete";
+    completeButton.style.marginLeft = "10px";
+
+    completeButton.addEventListener("click", function() {
+      task.completed = !task.completed;
+      localStorage.setItem("researchTasks", JSON.stringify(savedTasks));
+      displayTasks();
+    });
 
     const deleteButton = document.createElement("button");
     deleteButton.textContent = "Delete";
@@ -99,6 +114,8 @@ function displayTasks() {
       displayTasks();
     });
 
+    item.appendChild(taskText);
+    item.appendChild(completeButton);
     item.appendChild(deleteButton);
     taskList.appendChild(item);
   });
