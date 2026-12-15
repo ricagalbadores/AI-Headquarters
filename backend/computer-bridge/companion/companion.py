@@ -243,7 +243,7 @@ def approval_prompt():
 
     tk.Label(
         dialog,
-        text="Allow AI Headquarters to view and control this computer?",
+        text="PAIR NOW?",
         wraplength=340,
         font=("Arial", 12),
         pady=22
