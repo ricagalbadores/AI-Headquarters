@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
@@ -7,7 +8,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
-app.use(express.json({ limit: "20kb" }));
+app.use(express.json({ limit: "5mb" }));
 
 app.use("/api", rateLimit({
   windowMs: 60 * 1000,
@@ -19,7 +20,7 @@ const groq = new Groq({
 });
 
 const agents = {
-  research: "You are the Research Assistant. Investigate topics, organize findings, and explain evidence clearly.",
+  research: "You are the Research Assistant. Investigate topics, organize findings, and explain evidence clearly. When a screenshot is provided, inspect it carefully and describe what is actually visible. Help the user understand their computer screen. Never claim to see a screenshot if none was provided.",
   developer: "You are the Developer. Help build, debug, and improve software.",
   designer: "You are the Designer. Help create visual concepts and user experiences.",
   engineering3d: "You are the 3D Engineering Assistant. Help with CAD, engineering, and 3D printing.",
@@ -68,31 +69,71 @@ app.get("/api/auth/me", async (req, res) => {
   }
 });
 
-// AI assistant chat
+// AI assistant chat with optional screen image
 app.post("/api/agents/:agentId/chat", async (req, res) => {
   try {
     const agent = agents[req.params.agentId];
     const message = req.body.message;
+    const screenshot = req.body.screenshot;
 
     if (!agent) {
       return res.status(404).json({ error: "Agent not found." });
     }
 
-    if (typeof message !== "string" || !message.trim() || message.length > 4000) {
-      return res.status(400).json({ error: "Enter a message under 4000 characters." });
+    if (
+      typeof message !== "string" ||
+      !message.trim() ||
+      message.length > 4000
+    ) {
+      return res.status(400).json({
+        error: "Enter a message under 4000 characters."
+      });
+    }
+
+    const content = [
+      {
+        type: "text",
+        text: message.trim()
+      }
+    ];
+
+    if (screenshot !== undefined && screenshot !== null) {
+      if (
+        typeof screenshot !== "string" ||
+        screenshot.length > 4500000 ||
+        !/^data:image\/(jpeg|png|webp);base64,/.test(screenshot)
+      ) {
+        return res.status(400).json({
+          error: "Invalid screenshot. Please reconnect your screen."
+        });
+      }
+
+      content.push({
+        type: "image_url",
+        image_url: {
+          url: screenshot
+        }
+      });
     }
 
     const response = await groq.chat.completions.create({
       model: "qwen/qwen3.8-27b",
-      max_tokens: 700,
+      max_tokens: 1000,
       messages: [
-        { role: "system", content: agent },
-        { role: "user", content: message.trim() }
+        {
+          role: "system",
+          content: agent
+        },
+        {
+          role: "user",
+          content: content
+        }
       ]
     });
 
     res.json({
-      reply: response.choices[0].message.content
+      reply: response.choices[0].message.content,
+      screenAnalyzed: Boolean(screenshot)
     });
 
   } catch (error) {
