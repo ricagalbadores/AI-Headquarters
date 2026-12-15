@@ -84,9 +84,22 @@ let savedTasks = JSON.parse(localStorage.getItem("researchTasks") || "[]");
 function displayTasks() {
   taskList.innerHTML = "";
 
-  savedTasks.forEach(function(task) {
+  savedTasks.forEach(function(task, index) {
     const item = document.createElement("li");
-    item.textContent = task.topic + (task.details ? " — " + task.details : "");
+
+    item.textContent = task.topic + (task.details ? " — " + task.details : " ");
+
+    const deleteButton = document.createElement("button");
+    deleteButton.textContent = "Delete";
+    deleteButton.style.marginLeft = "10px";
+
+    deleteButton.addEventListener("click", function() {
+      savedTasks.splice(index, 1);
+      localStorage.setItem("researchTasks", JSON.stringify(savedTasks));
+      displayTasks();
+    });
+
+    item.appendChild(deleteButton);
     taskList.appendChild(item);
   });
 }
