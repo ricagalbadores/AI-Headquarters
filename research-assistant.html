@@ -204,7 +204,10 @@ chatForm.addEventListener("submit", async function(event) {
     const response = await fetch(API_URL + "/api/agents/research/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: message })
+      body: JSON.stringify({
+  message: message,
+  screenshot: screenPreview.src.startsWith("data:image/") ? screenPreview.src : null
+})
     });
 
     const data = await response.json();
