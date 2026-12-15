@@ -6,53 +6,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Research Assistant</title>
 <style>
-body {
-  background: #101522;
-  color: white;
-  font-family: Arial, sans-serif;
-  padding: 30px;
-}
-.card {
-  background: #202d43;
-  padding: 20px;
-  margin: 15px 0;
-  border-radius: 12px;
-}
-input, textarea {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 12px;
-  margin: 10px 0;
-  border-radius: 8px;
-  border: none;
-}
-button {
-  background: #657cff;
-  color: white;
-  padding: 12px 20px;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  margin: 4px;
-}
-button:disabled { opacity: 0.5; }
-a { color: #91a5ff; }
-#chatMessages {
-  background: #101522;
-  padding: 15px;
-  border-radius: 8px;
-  min-height: 100px;
-  max-height: 400px;
-  overflow-y: auto;
-}
-.message {
-  padding: 12px;
-  margin: 10px 0;
-  border-radius: 8px;
-  white-space: pre-wrap;
-}
-.user { background: #293c65; }
-.ai { background: #263b32; }
+body { background:#101522; color:white; font-family:Arial,sans-serif; padding:30px; }
+.card { background:#202d43; padding:20px; margin:15px 0; border-radius:12px; }
+input,textarea { box-sizing:border-box; width:100%; padding:12px; margin:10px 0; border-radius:8px; border:none; }
+button { background:#657cff; color:white; padding:12px 20px; border:none; border-radius:8px; cursor:pointer; margin:4px; }
+button:disabled { opacity:.5; }
+a { color:#91a5ff; }
+#chatMessages { background:#101522; padding:15px; border-radius:8px; min-height:100px; max-height:400px; overflow-y:auto; }
+.message { padding:12px; margin:10px 0; border-radius:8px; white-space:pre-wrap; }
+.user { background:#293c65; }
+.ai { background:#263b32; }
+#screenPreview { width:100%; background:#080b12; border-radius:8px; min-height:180px; object-fit:contain; }
+.status { color:#b9c8ff; }
 </style>
 </head>
 <body>
@@ -72,11 +37,20 @@ a { color: #91a5ff; }
 </div>
 
 <div class="card">
+<h2>🖥️ Live Mac Screen</h2>
+<p>Connect your paired Mac companion to display its screen here.</p>
+<input id="pairingCode" placeholder="Enter pairing code from Mac app">
+<button id="connectScreen">Connect Screen</button>
+<button id="disconnectScreen" disabled>Disconnect</button>
+<p id="screenStatus" class="status">Screen connection: Not connected</p>
+<img id="screenPreview" alt="Your Mac screen will appear here">
+</div>
+
+<div class="card">
 <h2>🤖 Talk to Your Research Assistant</h2>
 <div id="chatMessages">
 <div class="message ai">Hello! I'm your Research Assistant. What would you like to investigate?</div>
 </div>
-
 <form id="chatForm">
 <textarea id="chatInput" rows="3" placeholder="Ask me anything..." required></textarea>
 <button id="sendButton" type="submit">Send Message</button>
@@ -87,13 +61,11 @@ a { color: #91a5ff; }
 <div class="card">
 <h2>🔎 Research Task Center</h2>
 <p>Enter a topic you want your Research Assistant to investigate.</p>
-
 <form id="researchForm">
 <input id="topic" type="text" placeholder="Research topic..." required>
 <textarea id="details" rows="4" placeholder="What do you want to find out?"></textarea>
 <button type="submit">Add Research Task</button>
 </form>
-
 <h3>My Research Tasks</h3>
 <ul id="taskList"></ul>
 </div>
@@ -109,9 +81,100 @@ a { color: #91a5ff; }
 <p><a href="ai-employees.html">← Back to AI Employees</a></p>
 
 <script>
-// GROQ BACKEND CONNECTION
 const API_URL = "https://ai-headquarters-54ig.onrender.com";
 
+// LIVE SCREEN CONNECTION
+const BRIDGE_URL = "wss://aihq-computer-bridge.onrender.com";
+let screenSocket = null;
+
+const pairingCode = document.getElementById("pairingCode");
+const screenStatus = document.getElementById("screenStatus");
+const screenPreview = document.getElementById("screenPreview");
+const connectScreen = document.getElementById("connectScreen");
+const disconnectScreen = document.getElementById("disconnectScreen");
+
+connectScreen.addEventListener("click", function() {
+  const code = pairingCode.value.trim();
+
+  if (!code) {
+    screenStatus.textContent = "Enter the pairing code from your Mac app.";
+    return;
+  }
+
+  if (screenSocket) screenSocket.close();
+
+  screenStatus.textContent = "Connecting to Mac...";
+  connectScreen.disabled = true;
+
+  try {
+    screenSocket = new WebSocket(BRIDGE_URL);
+
+    screenSocket.onopen = function() {
+      screenSocket.send(JSON.stringify({
+        type: "pair",
+        role: "controller",
+        code: code
+      }));
+    };
+
+    screenSocket.onmessage = function(event) {
+      let data;
+
+      try {
+        data = JSON.parse(event.data);
+      } catch (error) {
+        return;
+      }
+
+      if (data.type === "paired") {
+        screenStatus.textContent = "Connected! Waiting for Mac screen...";
+        disconnectScreen.disabled = false;
+        connectScreen.disabled = true;
+      }
+
+      if (data.type === "screen" && data.image) {
+        screenPreview.src = "data:image/jpeg;base64," + data.image;
+        screenStatus.textContent = "Mac screen is LIVE.";
+      }
+
+      if (data.type === "error") {
+        screenStatus.textContent = "Connection error: " + (data.message || "Pairing failed");
+        connectScreen.disabled = false;
+      }
+    };
+
+    screenSocket.onerror = function() {
+      screenStatus.textContent = "Connection error. Check the Mac app and pairing code.";
+      connectScreen.disabled = false;
+    };
+
+    screenSocket.onclose = function() {
+      if (screenStatus.textContent.includes("LIVE")) {
+        screenStatus.textContent = "Screen connection closed.";
+      }
+      connectScreen.disabled = false;
+      disconnectScreen.disabled = true;
+    };
+
+  } catch (error) {
+    screenStatus.textContent = "Could not connect: " + error.message;
+    connectScreen.disabled = false;
+  }
+});
+
+disconnectScreen.addEventListener("click", function() {
+  if (screenSocket) {
+    screenSocket.close();
+    screenSocket = null;
+  }
+
+  screenPreview.removeAttribute("src");
+  screenStatus.textContent = "Screen disconnected.";
+  connectScreen.disabled = false;
+  disconnectScreen.disabled = true;
+});
+
+// AI CHAT
 const chatForm = document.getElementById("chatForm");
 const chatInput = document.getElementById("chatInput");
 const chatMessages = document.getElementById("chatMessages");
@@ -138,16 +201,11 @@ chatForm.addEventListener("submit", async function(event) {
   chatStatus.textContent = "Research Assistant is thinking...";
 
   try {
-    const response = await fetch(
-      API_URL + "/api/agents/research/chat",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({ message: message })
-      }
-    );
+    const response = await fetch(API_URL + "/api/agents/research/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: message })
+    });
 
     const data = await response.json();
 
@@ -169,7 +227,6 @@ chatForm.addEventListener("submit", async function(event) {
 // RESEARCH TASKS
 const form = document.getElementById("researchForm");
 const taskList = document.getElementById("taskList");
-
 let savedTasks = JSON.parse(localStorage.getItem("researchTasks") || "[]");
 
 function displayTasks() {
@@ -181,9 +238,7 @@ function displayTasks() {
 
     taskText.textContent = task.topic + (task.details ? " — " + task.details : "");
 
-    if (task.completed) {
-      taskText.style.textDecoration = "line-through";
-    }
+    if (task.completed) taskText.style.textDecoration = "line-through";
 
     const completeButton = document.createElement("button");
     completeButton.textContent = task.completed ? "Undo" : "Complete";
@@ -222,7 +277,6 @@ form.addEventListener("submit", function(event) {
 
   savedTasks.push({ topic, details, completed: false });
   localStorage.setItem("researchTasks", JSON.stringify(savedTasks));
-
   displayTasks();
   form.reset();
 });
@@ -260,7 +314,6 @@ document.getElementById("saveNoteButton").addEventListener("click", function() {
 
   savedNotes.push(note);
   localStorage.setItem("researchNotes", JSON.stringify(savedNotes));
-
   noteInput.value = "";
   displayNotes();
 });
