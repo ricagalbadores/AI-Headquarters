@@ -29,6 +29,7 @@ approved = False
 connection = None
 send_lock = threading.Lock()
 
+
 def update_status(message):
     root.after(0, lambda: status.config(text=message))
 
@@ -224,7 +225,7 @@ def connect():
                 pass
 
         update_status("Connection failed")
-                root.after(
+        root.after(
             0,
             lambda error_message=str(error): messagebox.showerror(
                 "Connection error", error_message
@@ -288,6 +289,8 @@ def stop():
     connection = None
     pairing_label.config(text="No active pairing")
     status.config(text="Stopped")
+
+
 def confirm_stop():
     if not running:
         return
@@ -300,6 +303,7 @@ def confirm_stop():
 
     if confirmed:
         stop()
+
 
 def close_app():
     stop()
