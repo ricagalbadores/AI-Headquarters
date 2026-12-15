@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Developer AI</title>
+
+<style>
+body {
+  background: #101522;
+  color: white;
+  font-family: Arial, sans-serif;
+  padding: 30px;
+}
+
+.card {
+  background: #202d43;
+  padding: 20px;
+  margin: 15px 0;
+  border-radius: 12px;
+}
+
+input, textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 8px;
+  border: none;
+}
+
+button {
+  background: #657cff;
+  color: white;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+a {
+  color: #91a5ff;
+}
+</style>
+</head>
+
+<body>
+
+<h1>💻 Developer AI</h1>
+<p>Your software and application development department.</p>
+
+<div class="card">
+<h2>Responsibilities</h2>
+<ul>
+<li>Build websites and applications.</li>
+<li>Write and organize code.</li>
+<li>Find and fix programming errors.</li>
+<li>Help develop new tools.</li>
+<li>Work with the Research Assistant.</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>Development Task Center</h2>
+<p>Organize your coding projects.</p>
+
+<input id="projectInput" placeholder="Project name...">
+
+<textarea id="detailsInput" rows="4"
+placeholder="Describe what you want to build..."></textarea>
+
+<button onclick="addProject()">Add Project</button>
+
+<h3>My Projects</h3>
+<ul id="projectList"></ul>
+</div>
+
+<div class="card">
+<h2>Development Workspace</h2>
+<p>Your coding projects will be organized here.</p>
+<p><strong>AI connection:</strong> Not connected yet.</p>
+</div>
+
+<p><a href="ai-employees.html">← Back to AI Employees</a></p>
+
+<script>
+let projects = JSON.parse(localStorage.getItem("developerProjects") || "[]");
+
+function displayProjects() {
+  const list = document.getElementById("projectList");
+  list.innerHTML = "";
+
+  projects.forEach(function(project, index) {
+    const item = document.createElement("li");
+    item.textContent = project.name + " — " + project.details;
+
+    const deleteButton = document.createElement("button");
+    deleteButton.textContent = "Delete";
+    deleteButton.style.marginLeft = "10px";
+
+    deleteButton.addEventListener("click", function() {
+      projects.splice(index, 1);
+      localStorage.setItem("developerProjects", JSON.stringify(projects));
+      displayProjects();
+    });
+
+    item.appendChild(deleteButton);
+    list.appendChild(item);
+  });
+}
+
+function addProject() {
+  const name = document.getElementById("projectInput").value.trim();
+  const details = document.getElementById("detailsInput").value.trim();
+
+  if (!name) return;
+
+  projects.push({ name: name, details: details });
+
+  localStorage.setItem("developerProjects", JSON.stringify(projects));
+
+  document.getElementById("projectInput").value = "";
+  document.getElementById("detailsInput").value = "";
+
+  displayProjects();
+}
+
+displayProjects();
+</script>
+
+</body>
+</html>
