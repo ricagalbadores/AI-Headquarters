@@ -11,85 +11,187 @@ const wss = new WebSocket.Server({ server });
 app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 
-const devices = new Map();
+const sessions = new Map();
+const PAIRING_WINDOW = 5 * 60 * 1000;
+
+const token = () => crypto.randomBytes(32).toString("hex");
+const code = () => crypto.randomBytes(4).toString("hex");
+
+function send(socket, data) {
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify(data));
+  }
+}
 
 app.get("/", (req, res) => {
   res.json({
     name: "AI Headquarters Computer Bridge",
     status: "online",
     supportedPlatforms: ["Windows", "macOS"],
-    phoneConnection: true
+    screenRelay: true,
+    reconnect: true
   });
 });
 
+// Computer companion requests a new session after local approval.
 app.post("/api/pair", (req, res) => {
-  const code = crypto.randomBytes(4).toString("hex");
+  const pairingCode = code();
+  const computerToken = token();
 
-  devices.set(code, {
-    connected: false,
-    createdAt: Date.now()
+  sessions.set(pairingCode, {
+    createdAt: Date.now(),
+    paired: false,
+    computerToken,
+    controllerToken: null,
+    computer: null,
+    controller: null
   });
 
   res.json({
-    pairingCode: code,
+    pairingCode,
+    computerToken,
     expiresIn: 300
   });
 });
 
-app.get("/api/devices", (req, res) => {
-  res.json({
-    devices: Array.from(devices.entries()).map(([id, device]) => ({
-      id,
-      connected: device.connected
-    }))
-  });
-});
-
 wss.on("connection", (socket) => {
-  socket.on("message", (data) => {
+  let session = null;
+  let role = null;
+
+  socket.on("message", (raw) => {
     try {
-      const message = JSON.parse(data.toString());
+      const message = JSON.parse(raw.toString());
 
       if (message.type === "pair") {
-        const device = devices.get(message.code);
+        let found = null;
 
-        if (!device || Date.now() - device.createdAt > 300000) {
-          socket.send(JSON.stringify({
+        if (message.role === "computer") {
+          for (const item of sessions.values()) {
+            if (item.computerToken === message.token) {
+              found = item;
+              break;
+            }
+          }
+        }
+
+        if (message.role === "controller") {
+          found = sessions.get(message.code);
+
+          if (found && found.paired) {
+            found = null;
+          }
+        }
+
+        if (message.type === "pair" && !found) {
+          send(socket, {
             type: "error",
-            message: "Invalid or expired pairing code"
-          }));
+            message: "Invalid, expired, or unavailable session"
+          });
           return;
         }
 
-        device.connected = true;
-        device.socket = socket;
+        if (message.role === "computer") {
+          if (found.computer && found.computer.readyState === WebSocket.OPEN) {
+            send(socket, { type: "error", message: "Computer already connected" });
+            return;
+          }
+          role = "computer";
+        } else if (message.role === "controller") {
+          if (Date.now() - found.createdAt > PAIRING_WINDOW) {
+            send(socket, { type: "error", message: "Pairing code expired" });
+            return;
+          }
 
-        socket.send(JSON.stringify({
+          if (found.controller && found.controller.readyState === WebSocket.OPEN) {
+            send(socket, { type: "error", message: "Controller already connected" });
+            return;
+          }
+
+          role = "controller";
+          found.paired = true;
+          found.controllerToken = token();
+        } else {
+          send(socket, { type: "error", message: "Invalid role" });
+          return;
+        }
+
+        session = found;
+
+        if (role === "computer") {
+          session.computer = socket;
+        } else {
+          session.controller = socket;
+        }
+
+        send(socket, {
           type: "paired",
-          message: "Computer connected"
-        }));
+          role,
+          reconnectToken: role === "controller"
+            ? session.controllerToken
+            : session.computerToken
+        });
+
+        return;
+      }
+
+      if (!session || !role) {
+        send(socket, { type: "error", message: "Pair first" });
+        return;
+      }
+
+      if (message.type === "screen" && role === "computer") {
+        if (
+          typeof message.image === "string" &&
+          message.image.length <= 5000000
+        ) {
+          send(session.controller, {
+            type: "screen",
+            image: message.image
+          });
+        }
+        return;
+      }
+
+      if (message.type === "command" && role === "controller") {
+        const allowed = ["click", "move", "press", "type"];
+
+        if (allowed.includes(message.action)) {
+          send(session.computer, {
+            type: "command",
+            action: message.action,
+            x: message.x,
+            y: message.y,
+            key: message.key,
+            text: message.text
+          });
+        }
+        return;
       }
 
       if (message.type === "status") {
-        socket.send(JSON.stringify({
+        send(socket, {
           type: "status",
-          connected: true
-        }));
+          computerConnected: Boolean(
+            session.computer &&
+            session.computer.readyState === WebSocket.OPEN
+          )
+        });
       }
     } catch {
-      socket.send(JSON.stringify({
-        type: "error",
-        message: "Invalid message"
-      }));
+      send(socket, { type: "error", message: "Invalid message" });
     }
   });
 
   socket.on("close", () => {
-    for (const device of devices.values()) {
-      if (device.socket === socket) {
-        device.connected = false;
-        delete device.socket;
-      }
+    if (!session) return;
+
+    if (role === "computer" && session.computer === socket) {
+      session.computer = null;
+      send(session.controller, { type: "computer_disconnected" });
+    }
+
+    if (role === "controller" && session.controller === socket) {
+      session.controller = null;
     }
   });
 });
