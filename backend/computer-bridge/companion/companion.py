@@ -31,7 +31,12 @@ send_lock = threading.Lock()
 
 
 def update_status(message):
-    root.after(0, lambda: status.config(text=message))
+          root.after(
+            0,
+            lambda error_message=str(error): messagebox.showerror(
+                "Connection error", error_message
+            )
+        )
 
 
 def capture_screen():
