@@ -92,7 +92,36 @@ function displayProjects() {
 
   projects.forEach(function(project, index) {
     const item = document.createElement("li");
+
     item.textContent = project.name + " — " + project.details;
+
+    if (!project.completed) {
+      const completeButton = document.createElement("button");
+      completeButton.textContent = "Complete";
+      completeButton.style.marginLeft = "10px";
+
+      completeButton.addEventListener("click", function() {
+        projects[index].completed = true;
+        localStorage.setItem("developerProjects", JSON.stringify(projects));
+        displayProjects();
+      });
+
+      item.appendChild(completeButton);
+    } else {
+      item.style.textDecoration = "line-through";
+
+      const undoButton = document.createElement("button");
+      undoButton.textContent = "Undo";
+      undoButton.style.marginLeft = "10px";
+
+      undoButton.addEventListener("click", function() {
+        projects[index].completed = false;
+        localStorage.setItem("developerProjects", JSON.stringify(projects));
+        displayProjects();
+      });
+
+      item.appendChild(undoButton);
+    }
 
     const deleteButton = document.createElement("button");
     deleteButton.textContent = "Delete";
