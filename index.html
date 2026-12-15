@@ -18,7 +18,7 @@ header {
 main { padding: 25px; }
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+  grid-template-columns: repeat(auto-fit,minmax(260px,1fr));
   gap: 18px;
 }
 .card {
@@ -34,6 +34,19 @@ button {
   border-radius: 8px;
   cursor: pointer;
 }
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 85px;
+  padding: 10px;
+  border-radius: 8px;
+  margin: 8px 0;
+}
+.reply {
+  white-space: pre-wrap;
+  line-height: 1.5;
+  margin-top: 15px;
+}
 </style>
 </head>
 <body>
@@ -41,35 +54,93 @@ button {
   <h1>AI Headquarters</h1>
   <p>Your personal AI command center</p>
 </header>
+
 <main>
   <h2>My Workspace</h2>
   <div class="cards">
+
     <div class="card">
       <h3>🤖 AI Employees</h3>
-      <p>Manage your future AI team.</p>
-     <a href="ai-employees.html"><button>Open Team</button></a>
+      <p>Manage your AI team.</p>
+      <a href="ai-employees.html"><button>Open Team</button></a>
     </div>
+
     <div class="card">
       <h3>🌐 Website Builder</h3>
       <p>Create and manage websites.</p>
       <button>Open Projects</button>
     </div>
+
     <div class="card">
       <h3>🖨️ 3D Design Lab</h3>
       <p>Develop and prepare 3D prints.</p>
       <button>Open Lab</button>
     </div>
+
     <div class="card">
       <h3>⚙️ Automation</h3>
       <p>Build automated workflows.</p>
       <button>Open Tools</button>
     </div>
+
     <div class="card">
       <h3>🎮 Gaming</h3>
-      <p>Build games, real-life sidequests, challenges, and player experiences.</p>
+      <p>Build games and challenges.</p>
       <button>Open Gaming</button>
     </div>
+
+    <div class="card">
+      <h3>📐 AutoCAD Assistant</h3>
+      <p>CAD commands, dimensions, drawing help and engineering.</p>
+      <textarea id="cadQuestion" placeholder="Ask your AutoCAD assistant..."></textarea>
+      <button onclick="askAI('cadQuestion','cadReply','AutoCAD engineering assistant: Help with AutoCAD for Mac, CAD commands, drawing dimensions, AutoLISP and troubleshooting.')">Ask AutoCAD AI</button>
+      <div class="reply" id="cadReply"></div>
+    </div>
+
+    <div class="card">
+      <h3>🖨️ Elegoo Slicer Assistant</h3>
+      <p>PLA settings, supports, infill and Centauri Carbon printing.</p>
+      <textarea id="slicerQuestion" placeholder="Ask your Elegoo Slicer assistant..."></textarea>
+      <button onclick="askAI('slicerQuestion','slicerReply','Elegoo Slicer assistant: Help a beginner with the Elegoo Centauri Carbon, PLA settings, layer height, supports, infill and print troubleshooting.')">Ask Elegoo AI</button>
+      <div class="reply" id="slicerReply"></div>
+    </div>
+
   </div>
 </main>
+
+<script>
+const BACKEND = "https://ai-headquarters-54ig.onrender.com";
+
+async function askAI(inputId, replyId, instructions) {
+  const input = document.getElementById(inputId);
+  const output = document.getElementById(replyId);
+  const question = input.value.trim();
+
+  if (!question) {
+    output.textContent = "Please enter a question first.";
+    return;
+  }
+
+  output.textContent = "Thinking...";
+
+  try {
+    const response = await fetch(BACKEND + "/api/agents/engineering3d/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: instructions + "\n\nUser question: " + question
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || "Request failed.");
+
+    output.textContent = data.reply || "No response received.";
+  } catch (error) {
+    output.textContent = "Connection error: " + error.message;
+  }
+}
+</script>
 </body>
 </html>
