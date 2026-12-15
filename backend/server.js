@@ -45,7 +45,8 @@ app.post("/api/agents/:agentId/chat", async (req, res) => {
     }
 
     const response = await groq.chat.completions.create({
-      model: "qwen/qwen3.8-27b",
+  model: "qwen/qwen3.8-27b",
+  max_tokens: 700,
       messages: [
         { role: "system", content: agent },
         { role: "user", content: message.trim() }
