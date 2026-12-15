@@ -138,7 +138,63 @@ form.addEventListener("submit", function(event) {
   displayTasks();
   form.reset();
 });
+
+window.addEventListener("DOMContentLoaded", function() {
+  const noteInput = document.getElementById("noteInput");
+  const notesList = document.getElementById("notesList");
+
+  let savedNotes = JSON.parse(localStorage.getItem("researchNotes") || "[]");
+
+  function displayNotes() {
+    notesList.innerHTML = "";
+
+    savedNotes.forEach(function(note, index) {
+      const item = document.createElement("li");
+      item.textContent = note;
+
+      const deleteButton = document.createElement("button");
+      deleteButton.textContent = "Delete";
+      deleteButton.style.marginLeft = "10px";
+
+      deleteButton.addEventListener("click", function() {
+        savedNotes.splice(index, 1);
+        localStorage.setItem("researchNotes", JSON.stringify(savedNotes));
+        displayNotes();
+      });
+
+      item.appendChild(deleteButton);
+      notesList.appendChild(item);
+    });
+  }
+
+  window.saveNote = function() {
+    const note = noteInput.value.trim();
+    if (!note) return;
+
+    savedNotes.push(note);
+    localStorage.setItem("researchNotes", JSON.stringify(savedNotes));
+    noteInput.value = "";
+    displayNotes();
+  };
+
+  displayNotes();
+});
+
+  
 </script>
 
+<div class="card">
+  <h2>📝 Research Notes</h2>
+  <p>Save useful findings, links, and ideas.</p>
+  <textarea id="noteInput" rows="4" placeholder="Write your research notes here..."></textarea>
+  <button onclick="saveNote()">Save Note</button>
+  <ul id="notesList"></ul>
+</div>
+
 </body>
+
+ 
+  
 </html>
+
+
