@@ -144,6 +144,31 @@ app.post("/api/agents/:agentId/chat", async (req, res) => {
   }
 });
 
+// Check whether the local Ollama service is available
+app.get("/api/ollama/status", async (req, res) => {
+  try {
+    const ollamaUrl = process.env.OLLAMA_URL || "http://127.0.0.1:11434";
+
+    const response = await fetch(`${ollamaUrl}/api/tags`);
+
+    if (!response.ok) {
+      return res.status(503).json({ connected: false });
+    }
+
+    const data = await response.json();
+
+    res.json({
+      connected: true,
+      models: data.models || []
+    });
+  } catch (error) {
+    res.status(503).json({
+      connected: false,
+      message: "Ollama is not running or is unreachable."
+    });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`AI Headquarters running on port ${PORT}`);
 });
