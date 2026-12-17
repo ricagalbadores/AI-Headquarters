@@ -322,6 +322,77 @@ document.getElementById("saveNoteButton").addEventListener("click", function() {
 });
 
 displayNotes();
+
+ 
+// CLAUDE DESKTOP CONNECTION
+const claudeCard = document.createElement("div");
+claudeCard.className = "card";
+claudeCard.innerHTML = `
+  <h2>🤖 Claude Desktop</h2>
+  <p>Send a message to Claude on your Mac.</p>
+  <textarea id="claudeInput" rows="4" placeholder="Write a message for Claude..."></textarea>
+  <button id="claudeSend">Prepare Message</button>
+  <button id="claudeApprove" disabled>Approve & Paste into Claude</button>
+  <p id="claudeStatus" class="status">Claude connection: Not checked</p>
+`;
+
+document.body.insertBefore(claudeCard, document.querySelector("script"));
+
+const claudeInput = document.getElementById("claudeInput");
+const claudeSend = document.getElementById("claudeSend");
+const claudeApprove = document.getElementById("claudeApprove");
+const claudeStatus = document.getElementById("claudeStatus");
+
+const CLAUDE_BRIDGE = "http://127.0.0.1:5055";
+
+claudeSend.addEventListener("click", async function() {
+  const message = claudeInput.value.trim();
+
+  if (!message) {
+    claudeStatus.textContent = "Please write a message first.";
+    return;
+  }
+
+  claudeStatus.textContent = "Preparing message...";
+
+  try {
+    const response = await fetch(CLAUDE_BRIDGE + "/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || "Request failed.");
+
+    claudeStatus.textContent = "Message ready. Review before approving.";
+    claudeApprove.disabled = false;
+
+  } catch (error) {
+    claudeStatus.textContent = "Connection error: " + error.message;
+  }
+});
+
+claudeApprove.addEventListener("click", async function() {
+  claudeApprove.disabled = true;
+  claudeStatus.textContent = "Pasting into Claude...";
+
+  try {
+    const response = await fetch(CLAUDE_BRIDGE + "/approve", {
+      method: "POST"
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || "Approval failed.");
+
+    claudeStatus.textContent = data.status + ". Press Enter in Claude to send.";
+  } catch (error) {
+    claudeStatus.textContent = "Connection error: " + error.message;
+  }
+});
+  
 </script>
 
 </body>
