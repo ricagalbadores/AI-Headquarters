@@ -466,6 +466,27 @@ claudeGetReply.addEventListener("click", async function() {
     status.textContent = "Connection error: " + error.message;
   }
 });
+
+// AUTOMATIC CLAUDE REPLY CHECK
+setInterval(async function() {
+  try {
+    const response = await fetch(CLAUDE_BRIDGE + "/reply");
+    const data = await response.json();
+
+    if (!response.ok || !data.reply) return;
+
+    const message = document.createElement("div");
+    message.className = "message ai";
+    message.textContent = "Claude: " + data.reply;
+
+    document.getElementById("chatMessages").appendChild(message);
+
+    document.getElementById("claudeReplyStatus").textContent =
+      "Claude's reply added automatically!";
+  } catch (error) {
+    console.log("Waiting for Claude bridge...");
+  }
+}, 3000);
   
 </script>
 
