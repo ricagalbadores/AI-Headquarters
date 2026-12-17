@@ -433,6 +433,39 @@ document.getElementById("claudeSaveReply").addEventListener("click", async funct
     status.textContent = "Connection error: " + error.message;
   }
 });
+
+// RETRIEVE CLAUDE REPLY
+const claudeGetReply = document.createElement("button");
+claudeGetReply.textContent = "Retrieve Claude's Reply";
+claudeReplyBox.appendChild(claudeGetReply);
+
+claudeGetReply.addEventListener("click", async function() {
+  const status = document.getElementById("claudeReplyStatus");
+
+  status.textContent = "Checking for Claude's reply...";
+
+  try {
+    const response = await fetch(CLAUDE_BRIDGE + "/reply");
+    const data = await response.json();
+
+    if (!response.ok) throw new Error("Could not retrieve reply.");
+
+    if (!data.reply) {
+      status.textContent = "No saved reply found.";
+      return;
+    }
+
+    const message = document.createElement("div");
+    message.className = "message ai";
+    message.textContent = "Claude: " + data.reply;
+
+    document.getElementById("chatMessages").appendChild(message);
+
+    status.textContent = "Claude's reply added to the main chat!";
+  } catch (error) {
+    status.textContent = "Connection error: " + error.message;
+  }
+});
   
 </script>
 
