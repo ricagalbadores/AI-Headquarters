@@ -392,6 +392,47 @@ claudeApprove.addEventListener("click", async function() {
     claudeStatus.textContent = "Connection error: " + error.message;
   }
 });
+
+// CLAUDE REPLY CAPTURE
+const claudeReplyBox = document.createElement("div");
+claudeReplyBox.className = "card";
+claudeReplyBox.innerHTML = `
+  <h2>💬 Claude's Reply</h2>
+  <p>Copy Claude's response and paste it here.</p>
+  <textarea id="claudeReplyInput" rows="5" placeholder="Paste Claude's reply here..."></textarea>
+  <button id="claudeSaveReply">Send Reply to Headquarters</button>
+  <p id="claudeReplyStatus" class="status"></p>
+`;
+
+document.body.insertBefore(claudeReplyBox, document.querySelector("script"));
+
+document.getElementById("claudeSaveReply").addEventListener("click", async function() {
+  const reply = document.getElementById("claudeReplyInput").value.trim();
+  const status = document.getElementById("claudeReplyStatus");
+
+  if (!reply) {
+    status.textContent = "Please paste Claude's reply first.";
+    return;
+  }
+
+  status.textContent = "Sending reply...";
+
+  try {
+    const response = await fetch(CLAUDE_BRIDGE + "/capture", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reply })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) throw new Error(data.error || "Failed.");
+
+    status.textContent = "Claude's reply saved to Headquarters!";
+  } catch (error) {
+    status.textContent = "Connection error: " + error.message;
+  }
+});
   
 </script>
 
