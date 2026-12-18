@@ -147,9 +147,13 @@ app.post("/api/agents/:agentId/chat", async (req, res) => {
 // Check whether the local Ollama service is available
 app.get("/api/ollama/status", async (req, res) => {
   try {
-    const ollamaUrl = process.env.OLLAMA_URL || "http://127.0.0.1:11434";
+    const ollamaUrl = process.env.OLLAMA_URL;
 
-    const response = await fetch(`${ollamaUrl}/api/tags`);
+    const response = await fetch(`${ollamaUrl}/api/tags`, {
+      headers: {
+        Authorization: `Bearer ${process.env.OLLAMA_GATEWAY_TOKEN}`
+      }
+    });
 
     if (!response.ok) {
       return res.status(503).json({ connected: false });
