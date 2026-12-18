@@ -468,25 +468,26 @@ claudeGetReply.addEventListener("click", async function() {
 });
 
 // AUTOMATIC CLAUDE REPLY CHECK
+// AUTOMATIC CLAUDE REPLY CHECK
 setInterval(async function() {
   try {
+    // First, ask the Mac bridge to read Claude's screen
+    await fetch(CLAUDE_BRIDGE + "/auto-capture");
+
+    // Then retrieve the captured reply
     const response = await fetch(CLAUDE_BRIDGE + "/reply");
     const data = await response.json();
 
     if (!response.ok || !data.reply) return;
 
-    const message = document.createElement("div");
-    message.className = "message ai";
-    message.textContent = "Claude: " + data.reply;
-
-    document.getElementById("chatMessages").appendChild(message);
+    addMessage("Claude: " + data.reply, "ai");
 
     document.getElementById("claudeReplyStatus").textContent =
       "Claude's reply added automatically!";
   } catch (error) {
     console.log("Waiting for Claude bridge...");
   }
-}, 3000);
+}, 10000);
   
 </script>
 
