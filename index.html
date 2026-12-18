@@ -93,7 +93,19 @@ textarea {
       <p>Manage your AI team.</p>
       <a href="ai-employees.html"><button>Open Team</button></a>
     </div>
-
+    <div class="card">
+      <h3>🦙 Ollama Local AI</h3>
+      <p>Chat with your Qwen model running on your Mac.</p>
+      <p id="ollamaStatus">Checking Ollama connection...</p>
+      <select id="ollamaModel">
+        <option value="">Checking models...</option>
+      </select>
+      <div id="ollamaMessages"></div>
+      <textarea id="ollamaPrompt" placeholder="Message your local AI..."></textarea>
+      <button id="ollamaSend" type="button">Send to Ollama</button>
+      <button id="ollamaCheck" type="button">Check Connection</button>
+    </div>
+    
     <div class="card">
       <h3>🌐 Website Builder</h3>
       <p>Create and manage websites.</p>
@@ -170,6 +182,88 @@ async function askAI(inputId, replyId, instructions) {
     output.textContent = "Connection error: " + error.message;
   }
 }
+
+const ollamaModel = document.getElementById("ollamaModel");
+const ollamaStatus = document.getElementById("ollamaStatus");
+const ollamaMessages = document.getElementById("ollamaMessages");
+const ollamaPrompt = document.getElementById("ollamaPrompt");
+const ollamaSend = document.getElementById("ollamaSend");
+let ollamaHistory = [];
+
+function addOllamaMessage(text) {
+  const item = document.createElement("div");
+  item.className = "ollama-message";
+  item.textContent = text;
+  ollamaMessages.appendChild(item);
+  ollamaMessages.scrollTop = ollamaMessages.scrollHeight;
+}
+
+async function checkOllamaConnection() {
+  ollamaStatus.textContent = "Checking connection...";
+  try {
+    const response = await fetch(BACKEND + "/api/ollama/status");
+    if (!response.ok) throw new Error("Ollama did not respond.");
+    const data = await response.json();
+    const models = data.models || [];
+    ollamaModel.innerHTML = "";
+    if (!models.length) throw new Error("No Ollama models are installed.");
+    models.forEach(model => {
+      const option = document.createElement("option");
+      option.value = model.name;
+      option.textContent = model.name;
+      ollamaModel.appendChild(option);
+    });
+    const preferred = models.find(model => model.name.startsWith("qwen2.5:7b"));
+    if (preferred) ollamaModel.value = preferred.name;
+    ollamaStatus.textContent = "🟢 Connected · " + models.length + " model(s) found";
+  } catch (error) {
+    ollamaStatus.textContent = "🔴 Not connected: " + error.message;
+  }
+}
+
+async function sendToOllama() {
+  const message = ollamaPrompt.value.trim();
+  const model = ollamaModel.value;
+  if (!message || !model || ollamaSend.disabled) return;
+  addOllamaMessage("You: " + message);
+  ollamaPrompt.value = "";
+  ollamaHistory.push({ role: "user", content: message });
+  ollamaSend.disabled = true;
+  ollamaSend.textContent = "Thinking...";
+  try {
+    const response = await fetch(BACKEND + "/api/ollama/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        messages: ollamaHistory,
+        stream: false
+      })
+    });
+    if (!response.ok) throw new Error("Ollama returned an error.");
+    const data = await response.json();
+    const reply = data.message?.content || "No reply received.";
+    ollamaHistory.push({ role: "assistant", content: reply });
+    addOllamaMessage("Ollama: " + reply);
+  } catch (error) {
+    ollamaHistory.pop();
+    addOllamaMessage("Connection error: " + error.message);
+  } finally {
+    ollamaSend.disabled = false;
+    ollamaSend.textContent = "Send to Ollama";
+  }
+}
+
+ollamaSend.addEventListener("click", sendToOllama);
+ollamaPrompt.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendToOllama();
+  }
+});
+document.getElementById("ollamaCheck").addEventListener("click", checkOllamaConnection);
+checkOllamaConnection();
+  
 </script>
 </body>
 </html>
