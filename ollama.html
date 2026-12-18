@@ -1,1 +1,189 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ollama AI | AI Headquarters</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 24px; background: #10131c;
+  color: #f2f4f8; font-family: Arial, sans-serif;
+}
+main { max-width: 850px; margin: auto; }
+h1 { margin-bottom: 6px; }
+.sub { color: #aab2c5; }
+.panel {
+  background: #1b2030; border: 1px solid #343b50;
+  border-radius: 14px; padding: 18px; margin-top: 18px;
+}
+#status { font-weight: bold; }
+select, textarea, button {
+  font: inherit; border-radius: 8px; padding: 12px;
+}
+select, textarea {
+  width: 100%; color: white; background: #101522;
+  border: 1px solid #454e65;
+}
+textarea { min-height: 90px; resize: vertical; }
+button {
+  background: #7657e8; color: white; border: 0;
+  cursor: pointer; margin-top: 10px;
+}
+button:disabled { opacity: .5; cursor: not-allowed; }
+#messages { display: flex; flex-direction: column; gap: 12px; }
+.message {
+  padding: 13px; border-radius: 10px;
+  background: #252c40; white-space: pre-wrap;
+  overflow-wrap: anywhere; line-height: 1.5;
+}
+.user { border-left: 4px solid #8d75ff; }
+.ai { border-left: 4px solid #36bd91; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🦙 Ollama AI</h1>
+  <div class="sub">AI Headquarters · Local AI Assistant</div>
+
+  <section class="panel">
+    <div id="status">Checking Ollama connection...</div>
+    <p class="sub">Choose an installed model:</p>
+    <select id="model">
+      <option value="">Checking models...</option>
+    </select>
+    <button id="checkButton" type="button">Check Connection</button>
+  </section>
+
+  <section class="panel">
+    <h2>Chat with Ollama</h2>
+    <div id="messages">
+      <div class="message ai">Hello! I'm your local Ollama assistant.</div>
+    </div>
+    <p></p>
+    <textarea id="prompt" placeholder="Message Ollama..."></textarea>
+    <button id="sendButton" type="button">Send Message</button>
+    <button id="clearButton" type="button">Clear Chat</button>
+  </section>
+
+  <p class="sub">
+    This first version connects to Ollama running on this Mac.
+    Keep Ollama running while using this page.
+  </p>
+</main>
+
+<script>
+const OLLAMA = "http://127.0.0.1:11434";
+const modelSelect = document.getElementById("model");
+const statusText = document.getElementById("status");
+const messagesBox = document.getElementById("messages");
+const promptBox = document.getElementById("prompt");
+const sendButton = document.getElementById("sendButton");
+
+let history = [];
+
+function addMessage(text, type) {
+  const item = document.createElement("div");
+  item.className = "message " + type;
+  item.textContent = text;
+  messagesBox.appendChild(item);
+  item.scrollIntoView({ behavior: "smooth", block: "end" });
+}
+
+async function checkConnection() {
+  statusText.textContent = "Checking...";
+  try {
+    const response = await fetch(OLLAMA + "/api/tags");
+    if (!response.ok) throw new Error("Ollama did not respond.");
+
+    const data = await response.json();
+    const models = data.models || [];
+
+    modelSelect.innerHTML = "";
+
+    if (!models.length) {
+      throw new Error("No Ollama models are installed.");
+    }
+
+    models.forEach(model => {
+      const option = document.createElement("option");
+      option.value = model.name;
+      option.textContent = model.name;
+      modelSelect.appendChild(option);
+    });
+
+    const preferred = models.find(m => m.name.startsWith("qwen2.5:7b"));
+    if (preferred) modelSelect.value = preferred.name;
+
+    statusText.textContent = "🟢 Connected · " + models.length + " model(s) found";
+  } catch (error) {
+    statusText.textContent = "🔴 Not connected: " + error.message;
+  }
+}
+
+async function sendMessage() {
+  const message = promptBox.value.trim();
+  const model = modelSelect.value;
+
+  if (!message || !model || sendButton.disabled) return;
+
+  addMessage(message, "user");
+  promptBox.value = "";
+  history.push({ role: "user", content: message });
+  sendButton.disabled = true;
+  sendButton.textContent = "Thinking...";
+
+  try {
+    const response = await fetch(OLLAMA + "/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        messages: history,
+        stream: false
+      })
+    });
+
+    if (!response.ok) throw new Error("Ollama returned an error.");
+
+    const data = await response.json();
+    const reply = data.message?.content || "No reply received.";
+
+    history.push({ role: "assistant", content: reply });
+    addMessage(reply, "ai");
+  } catch (error) {
+    history.pop();
+    addMessage(
+      "Connection error: " + error.message +
+      "\n\nCheck that Ollama is running and allows this website to connect.",
+      "ai"
+    );
+  } finally {
+    sendButton.disabled = false;
+    sendButton.textContent = "Send Message";
+  }
+}
+
+sendButton.addEventListener("click", sendMessage);
+
+promptBox.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
+});
+
+document.getElementById("checkButton").addEventListener("click", checkConnection);
+
+document.getElementById("clearButton").addEventListener("click", () => {
+  history = [];
+  messagesBox.innerHTML = "";
+  addMessage("Chat cleared. Start a new conversation!", "ai");
+});
+
+checkConnection();
+</script>
+</body>
+</html>
