@@ -75,7 +75,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 </main>
 
 <script>
-const OLLAMA = "http://127.0.0.1:11434";
+const BACKEND = "https://ai-headquarters-54ig.onrender.com";
 const modelSelect = document.getElementById("model");
 const statusText = document.getElementById("status");
 const messagesBox = document.getElementById("messages");
@@ -95,7 +95,7 @@ function addMessage(text, type) {
 async function checkConnection() {
   statusText.textContent = "Checking...";
   try {
-    const response = await fetch(OLLAMA + "/api/tags");
+    const response = await fetch(BACKEND + "/api/ollama/status");
     if (!response.ok) throw new Error("Ollama did not respond.");
 
     const data = await response.json();
@@ -136,7 +136,7 @@ async function sendMessage() {
   sendButton.textContent = "Thinking...";
 
   try {
-    const response = await fetch(OLLAMA + "/api/chat", {
+    const response = await fetch(BACKEND + "/api/ollama/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
