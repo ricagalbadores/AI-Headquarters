@@ -173,6 +173,30 @@ app.get("/api/ollama/status", async (req, res) => {
   }
 });
 
+// Send chat messages to the protected Ollama gateway
+app.post("/api/ollama/chat", async (req, res) => {
+  try {
+    const ollamaUrl = process.env.OLLAMA_URL;
+
+    const response = await fetch(`${ollamaUrl}/api/chat`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${process.env.OLLAMA_GATEWAY_TOKEN}`
+      },
+      body: JSON.stringify(req.body)
+    });
+
+    const data = await response.json();
+    res.status(response.status).json(data);
+  } catch (error) {
+    console.error("Ollama chat error:", error.message);
+    res.status(502).json({
+      error: "Ollama is unreachable."
+    });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`AI Headquarters running on port ${PORT}`);
 });
